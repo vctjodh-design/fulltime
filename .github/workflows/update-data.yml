@@ -1,0 +1,69 @@
+name: Update FullTime data
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fulltime-data
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the data branch tools
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download the FullTime prediction engine
+        run: |
+          set -e
+          curl -fsSL --retry 3 'https://fulltime-3xz5zw.freebuff.site/engine/fulltime-engine.tgz' -o /tmp/fulltime-engine.tgz
+          tar xzf /tmp/fulltime-engine.tgz
+
+      - name: Install engine dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Restore prediction cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data/prediction-cache.json
+          key: fulltime-prediction-cache-${{ github.run_id }}
+          restore-keys: |
+            fulltime-prediction-cache-
+
+      - name: Refresh predictions, upcoming matches and results
+        run: node scripts/publish-data.js
+
+      - name: Save prediction cache
+        if: always() && hashFiles('data/prediction-cache.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/prediction-cache.json
+          key: fulltime-prediction-cache-${{ github.run_id }}
+
+      - name: Publish data branch
+        run: |
+          set -e
+          mkdir -p /tmp/fulltime-data/public/data
+          cp public/data/predictions.json public/data/upcoming.json public/data/results.json /tmp/fulltime-data/public/data/
+          DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan data-new
+          git rm -rf --cached .
+          mkdir -p public/data
+          cp /tmp/fulltime-data/public/data/*.json public/data/
+          git add -f public/data/predictions.json public/data/upcoming.json public/data/results.json
+          git commit -m "Update FullTime data ${DATE}"
+          git push --force origin data-new:refs/heads/data
