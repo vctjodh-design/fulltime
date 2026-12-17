@@ -56,7 +56,7 @@ jobs:
         run: |
           set -e
           mkdir -p /tmp/fulltime-data/public/data
-          cp public/data/predictions.json public/data/upcoming.json public/data/results.json /tmp/fulltime-data/public/data/
+          cp public/data/predictions.json public/data/upcoming.json public/data/results.json public/data/match-details.json /tmp/fulltime-data/public/data/
           DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -64,6 +64,6 @@ jobs:
           git rm -rf --cached .
           mkdir -p public/data
           cp /tmp/fulltime-data/public/data/*.json public/data/
-          git add -f public/data/predictions.json public/data/upcoming.json public/data/results.json
+          git add -f public/data/predictions.json public/data/upcoming.json public/data/results.json public/data/match-details.json
           git commit -m "Update FullTime data ${DATE}"
           git push --force origin data-new:refs/heads/data
