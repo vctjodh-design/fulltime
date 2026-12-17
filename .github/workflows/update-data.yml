@@ -34,6 +34,13 @@ jobs:
       - name: Install engine dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Download saved video highlight reads
+        run: |
+          mkdir -p data
+          curl -fsSL --retry 3 'https://fulltime-3xz5zw.freebuff.site/data/cv-results.json' -o data/cv-results.json || \
+            curl -fsSL --retry 3 'https://raw.githubusercontent.com/vctjodh-design/fulltime/data/public/data/cv-results.json' -o data/cv-results.json || \
+            echo 'No saved video reads yet.'
+
       - name: Restore prediction cache
         uses: actions/cache/restore@v4
         with:
@@ -57,6 +64,7 @@ jobs:
           set -e
           mkdir -p /tmp/fulltime-data/public/data
           cp public/data/predictions.json public/data/upcoming.json public/data/results.json public/data/match-details.json /tmp/fulltime-data/public/data/
+          cp data/cv-results.json /tmp/fulltime-data/public/data/cv-results.json 2>/dev/null || true
           DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -64,6 +72,6 @@ jobs:
           git rm -rf --cached .
           mkdir -p public/data
           cp /tmp/fulltime-data/public/data/*.json public/data/
-          git add -f public/data/predictions.json public/data/upcoming.json public/data/results.json public/data/match-details.json
+          git add -f public/data/predictions.json public/data/upcoming.json public/data/results.json public/data/match-details.json public/data/cv-results.json
           git commit -m "Update FullTime data ${DATE}"
           git push --force origin data-new:refs/heads/data
